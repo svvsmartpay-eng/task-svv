@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+        .notes-container {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease-out, padding 0.3s ease-out;
+            padding: 0 1rem;
+        }
+        .notes-container.open {
+            max-height: 500px; /* Adjust based on expected content height */
+            padding: 1rem;
+        }
+        .highlighted-note {
+            border-left-width: 4px;
+            border-left-style: solid;
+            border-color: #3b82f6; /* Tailwind blue-500 */
+            background-color: #eff6ff; /* Tailwind blue-50 */
+        }
+    </style>
+</head>
+<body class="p-6 md:p-10 flex flex-col items-center">
+    <div class="max-w-4xl w-full">
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800 mb-2">My Task Dashboard</h1>
+            <p class="text-lg text-gray-600">Track your pending, in-progress, and completed tasks in real time.</p>
+            <div class="flex items-center justify-center mt-4">
+                <p id="user-id-display" class="text-sm text-gray-400"></p>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Section -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+            <div class="bg-blue-500 rounded-2xl shadow-lg p-6 text-white text-center">
+                <p class="text-xl font-semibold opacity-90">Total Tasks</p>
+                <p id="total-tasks" class="text-4xl font-bold mt-2">0</p>
+            </div>
+            <div class="bg-yellow-500 rounded-2xl shadow-lg p-6 text-white text-center">
+                <p class="text-xl font-semibold opacity-90">Pending</p>
+                <p id="pending-tasks" class="text-4xl font-bold mt-2">0</p>
+            </div>
+            <div class="bg-orange-500 rounded-2xl shadow-lg p-6 text-white text-center">
+                <p class="text-xl font-semibold opacity-90">Under Process</p>
+                <p id="under-process-tasks" class="text-4xl font-bold mt-2">0</p>
+            </div>
+            <div class="bg-green-500 rounded-2xl shadow-lg p-6 text-white text-center">
+                <p class="text-xl font-semibold opacity-90">Completed</p>
+                <p id="completed-tasks" class="text-4xl font-bold mt-2">0</p>
+            </div>
+        </div>
+
+        <!-- User-Wise Counts Section -->
+        <div class="bg-white rounded-2xl shadow-lg p-8 mb-10">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-gray-800">User-Wise Counts</h2>
+                <button id="toggle-user-counts" class="bg-gray-200 text-gray-800 font-semibold py-2 px-4 rounded-xl hover:bg-gray-300 transition-colors shadow-lg">
+                    Hide
+                </button>
+            </div>
+            
+            <div id="user-counts-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- User Divs will be populated by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Add New Task Form -->
+        <div class="bg-white rounded-2xl shadow-lg p-8 mb-10">
+            <h2 class="text-3xl font-bold text-gray-800 mb-6">Add a New Task</h2>
+            <form id="task-form" class="flex flex-col md:flex-row flex-wrap gap-4">
+                <div class="flex items-center space-x-2 flex-shrink-0 w-full md:w-auto">
+                    <label for="user-name-select" class="text-lg font-bold text-gray-700">Created by:</label>
+                    <select id="user-name-select" class="rounded-lg border border-gray-300 p-2 text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 flex-1">
+                        <option value="" disabled selected>Select a user</option>
+                        <option value="Badri">Badri</option>
+                        <option value="Shiva">Shiva</option>
+                        <option value="Deeksha">Deeksha</option>
+                        <option value="Pooja">Pooja</option>
+                        <option value="Lavanya">Lavanya</option>
+                        <option value="Srilatha">Srilatha</option>
+                        <option value="Naveen">Naveen</option>
+                        <option value="Srikanth Reddy">Srikanth Reddy</option>
+                        <option value="Venu">Venu</option>
+                        <option value="Vishnu">Vishnu</option>
+                    </select>
+                </div>
+                <input type="text" id="customer-name" placeholder="Customer Name..." required
+                       class="p-4 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-shadow w-full md:flex-1">
+                <input type="tel" id="mobile-number" placeholder="Mobile Number (10 digits)..." required
+                       class="p-4 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-shadow w-full md:flex-1">
+                <input type="text" id="task-text" placeholder="Enter a new task..." required
+                       class="p-4 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-shadow w-full">
+                <input type="text" id="reminder-text" placeholder="Add a reminder (e.g., Follow up tomorrow)..."
+                       class="p-4 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 transition-shadow w-full">
+                <button type="submit" id="add-task-btn" disabled
+                        class="bg-blue-400 text-white font-semibold py-4 px-8 rounded-xl cursor-not-allowed w-full md:w-auto">
+                    Add Task
+                </button>
+            </form>
+        </div>
+
+        <!-- Task List Section -->
+        <div class="bg-white rounded-2xl shadow-lg p-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-gray-800">All Tasks</h2>
+                <button id="download-excel"
+                        class="bg-green-600 text-white font-semibold py-2 px-4 rounded-xl hover:bg-green-700 transition-colors shadow-lg">
+                    Download Excel
+                </button>
+            </div>
+            
+            <!-- Search and Filter Controls -->
+            <div class="flex flex-col md:flex-row gap-4 mb-6">
+                <input type="text" id="search-input" placeholder="Search tasks..."
+                       class="flex-1 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-shadow">
+                <select id="filter-select" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 transition-shadow">
+                    <option value="all">All Tasks</option>
+                    <option value="pending">Pending</option>
+                    <option value="under-process">Under Process</option>
+                    <option value="completed">Completed</option>
+                </select>
+            </div>
+
+            <ul id="task-list" class="space-y-4">
+                <!-- Tasks will be injected here by JavaScript -->
+                <li id="loading-indicator" class="text-center text-gray-500">Connecting to database...</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Modal for Messages -->
+    <div id="message-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl p-6 max-w-sm w-full text-center">
+            <p id="modal-text" class="text-lg mb-4"></p>
+            <button id="modal-close" class="bg-blue-500 text-white px-4 py-2 rounded-lg">OK</button>
+        </div>
+    </div>
+    
+    <script type="module">
+        // Firebase and Firestore imports
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, addDoc, updateDoc, doc, arrayUnion, deleteDoc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        
+        // Global variables provided by the environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // --- Firebase Initialization (Moved to the top) ---
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        let userId = null;
+        let timerInterval = null;
+        let allTasks = [];
+
+        const taskForm = document.getElementById('task-form');
+        const taskText = document.getElementById('task-text');
+        const customerNameInput = document.getElementById('customer-name');
+        const mobileNumberInput = document.getElementById('mobile-number');
+        const reminderTextInput = document.getElementById('reminder-text');
+        const taskList = document.getElementById('task-list');
+        const totalTasksEl = document.getElementById('total-tasks');
+        const pendingTasksEl = document.getElementById('pending-tasks');
+        const underProcessTasksEl = document.getElementById('under-process-tasks');
+        const completedTasksEl = document.getElementById('completed-tasks');
+        const userIdDisplay = document.getElementById('user-id-display');
+        const userNameSelect = document.getElementById('user-name-select');
+        const messageModal = document.getElementById('message-modal');
+        const modalText = document.getElementById('modal-text');
+        const modalClose = document.getElementById('modal-close');
+        const downloadExcelBtn = document.getElementById('download-excel');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const addTaskBtn = document.getElementById('add-task-btn');
+        const searchInput = document.getElementById('search-input');
+        const filterSelect = document.getElementById('filter-select');
+        const userCountsContainer = document.getElementById('user-counts-container');
+        const toggleUserCountsBtn = document.getElementById('toggle-user-counts');
+
+        // Updated user list
+        const userNames = ['Badri', 'Shiva', 'Deeksha', 'Pooja', 'Lavanya', 'Srilatha', 'Naveen', 'Srikanth Reddy', 'Venu', 'Vishnu'];
+        const userColors = ['blue', 'yellow', 'green', 'purple', 'pink', 'indigo', 'red', 'gray', 'cyan', 'lime'];
+
+        // Show a simple modal message instead of alert()
+        function showMessage(message) {
+            modalText.textContent = message;
+            messageModal.classList.remove('hidden');
+        }
+
+        modalClose.addEventListener('click', () => {
+            messageModal.classList.add('hidden');
+        });
+        
+        // --- Input Validation Logic ---
+        customerNameInput.addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/[^a-zA-Z\s]/g, '');
+            checkFormValidity();
+        });
+
+        mobileNumberInput.addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/\D/g, '').substring(0, 10);
+            checkFormValidity();
+        });
+
+        function checkFormValidity() {
+            const isCustomerNameValid = customerNameInput.value.trim() !== '' && /^[a-zA-Z\s]+$/.test(customerNameInput.value.trim());
+            const isMobileNumberValid = mobileNumberInput.value.trim() !== '' && mobileNumberInput.value.length === 10;
+            const isFormValid = taskText.value.trim() && isCustomerNameValid && isMobileNumberValid && userNameSelect.value;
+            
+            if (isFormValid) {
+                addTaskBtn.disabled = false;
+                addTaskBtn.classList.remove('bg-blue-400', 'cursor-not-allowed');
+                addTaskBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+            } else {
+                addTaskBtn.disabled = true;
+                addTaskBtn.classList.add('bg-blue-400', 'cursor-not-allowed');
+                addTaskBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+            }
+        }
+        
+        taskText.addEventListener('input', checkFormValidity);
+        customerNameInput.addEventListener('input', checkFormValidity);
+        mobileNumberInput.addEventListener('input', checkFormValidity);
+        userNameSelect.addEventListener('change', checkFormValidity);
+        
+        // Function to format ISO date string into a readable format
+        function formatTimestamp(isoString) {
+            if (!isoString) return '';
+            const date = new Date(isoString);
+            const options = {
+                year: 'numeric',
+                month: 'numeric',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: true
+            };
+            return date.toLocaleString('en-US', options);
+        }
+
+        // Function to calculate and format time difference
+        function formatTimeDifference(start, end) {
+            const diffMs = new Date(end) - new Date(start);
+            const diffSec = Math.floor(diffMs / 1000);
+            const days = Math.floor(diffSec / (3600 * 24));
+            const hours = Math.floor((diffSec % (3600 * 24)) / 3600);
+            const minutes = Math.floor((diffSec % 3600) / 60);
+            const seconds = diffSec % 60;
+            
+            let parts = [];
+            if (days > 0) parts.push(`${days}d`);
+            if (hours > 0) parts.push(`${hours}h`);
+            if (minutes > 0) parts.push(`${minutes}m`);
+            if (seconds > 0 || parts.length === 0) parts.push(`${seconds}s`);
+            
+            return parts.join(' ');
+        }
+        
+        // --- Download Functionality ---
+        function downloadExcel() {
+            if (allTasks.length === 0) {
+                showMessage("There are no tasks to download.");
+                return;
+            }
+
+            const headers = ["Task", "Customer Name", "Mobile Number", "Reminder", "Status", "Created By", "Completed By", "Created At", "Completed At", "Notes"];
+
+            const rows = allTasks.map(task => {
+                const status = task.status || 'N/A';
+                const createdBy = task.creatorName || 'N/A';
+                const completedBy = task.completedByName || 'N/A';
+                const createdAt = formatTimestamp(task.createdAt);
+                const completedAt = task.completedAt ? formatTimestamp(task.completedAt) : 'N/A';
+                const customerName = task.customerName || 'N/A';
+                const mobileNumber = task.mobileNumber || 'N/A';
+                const reminder = task.reminder || 'N/A';
+                
+                const notesText = (task.notes && task.notes.length > 0) ?
+                    task.notes.map(note => `${note.text} [${note.updatedAt ? `Updated by ${note.updaterName || 'N/A'}` : 'Created'} ${formatTimestamp(note.updatedAt || note.createdAt)}]`).join('; ') : 'N/A';
+
+                return `"${task.text.replace(/"/g, '""')}",${customerName},${mobileNumber},"${reminder}",${status},${createdBy},${completedBy},${createdAt},${completedAt},"${notesText.replace(/"/g, '""')}"`;
+            });
+
+            const csvContent = [headers.join(","), ...rows].join("\n");
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'task_dashboard.csv');
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        downloadExcelBtn.addEventListener('click', downloadExcel);
+
+        function filterAndSearchTasks() {
+            let filteredTasks = [...allTasks];
+            const searchTerm = searchInput.value.toLowerCase();
+            const filterBy = filterSelect.value;
+
+            if (filterBy !== 'all') {
+                filteredTasks = filteredTasks.filter(task => task.status === filterBy);
+            }
+
+            if (searchTerm) {
+                filteredTasks = filteredTasks.filter(task => {
+                    const taskText = task.text?.toLowerCase() || '';
+                    const customerName = task.customerName?.toLowerCase() || '';
+                    const mobileNumber = task.mobileNumber?.toLowerCase() || '';
+                    const reminderText = task.reminder?.toLowerCase() || '';
+                    
+                    return taskText.includes(searchTerm) ||
+                           customerName.includes(searchTerm) ||
+                           mobileNumber.includes(searchTerm) ||
+                           reminderText.includes(searchTerm);
+                });
+            }
+
+            renderTasks(filteredTasks);
+        }
+        
+        // Function to update the user-wise counts
+        function updateUserCounts(tasks) {
+            const createdCounts = {};
+            const completedCounts = {};
+
+            userNames.forEach(name => {
+                createdCounts[name] = 0;
+                completedCounts[name] = 0;
+            });
+
+            tasks.forEach(task => {
+                if (task.creatorName) {
+                    createdCounts[task.creatorName]++;
+                }
+                if (task.status === 'completed' && task.completedByName) {
+                    completedCounts[task.completedByName]++;
+                }
+            });
+
+            // Dynamically generate user count elements
+            userCountsContainer.innerHTML = '';
+            userNames.forEach((name, index) => {
+                const colorClass = userColors[index % userColors.length];
+                const card = document.createElement('div');
+                card.className = `bg-${colorClass}-100 rounded-xl p-4 text-center`;
+                card.innerHTML = `
+                    <p class="text-xl font-bold text-gray-800">${name}</p>
+                    <p class="text-sm text-gray-600">Created: <span class="font-semibold text-lg">${createdCounts[name]}</span></p>
+                    <p class="text-sm text-gray-600">Completed: <span class="font-semibold text-lg">${completedCounts[name]}</span></p>
+                `;
+                userCountsContainer.appendChild(card);
+            });
+        }
+
+        function updateTimers() {
+            document.querySelectorAll('.live-timer').forEach(timerEl => {
+                const createdAt = timerEl.dataset.createdAt;
+                if (createdAt) {
+                    const timeElapsed = formatTimeDifference(createdAt, new Date().toISOString());
+                    timerEl.textContent = `Active for: ${timeElapsed}`;
+                }
+            });
+        }
+        
+        function checkNoteFormValidity(taskLi) {
+            const noteInput = taskLi.querySelector('.note-input');
+            const noteUserSelect = taskLi.querySelector('.note-user-select');
+            const addNoteBtn = taskLi.querySelector('.add-note-btn');
+
+            const isValid = noteInput.value.trim() !== '' && noteUserSelect.value !== '';
+
+            if (isValid) {
+                addNoteBtn.disabled = false;
+                addNoteBtn.classList.remove('bg-blue-400', 'cursor-not-allowed');
+                addNoteBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+            } else {
+                addNoteBtn.disabled = true;
+                addNoteBtn.classList.add('bg-blue-400', 'cursor-not-allowed');
+                addNoteBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+            }
+        }
+
+
+        function renderTasks(tasks) {
+            taskList.innerHTML = '';
+            
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+
+            if (tasks.length === 0) {
+                const noTasksEl = document.createElement('li');
+                noTasksEl.className = 'text-center text-gray-500 p-4';
+                noTasksEl.textContent = 'No tasks found. Add one above!';
+                taskList.appendChild(noTasksEl);
+                return;
+            }
+            
+            tasks.forEach(task => {
+                let statusColor = '';
+                
+                switch (task.status) {
+                    case 'pending':
+                        statusColor = 'bg-yellow-500';
+                        break;
+                    case 'under-process':
+                        statusColor = 'bg-orange-500';
+                        break;
+                    case 'completed':
+                        statusColor = 'bg-green-500';
+                        break;
+                    default:
+                        statusColor = 'bg-gray-500';
+                }
+
+                const li = document.createElement('li');
+                li.className = `bg-white rounded-xl shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-300`;
+                li.dataset.taskId = task.id;
+                
+                const cardHeader = document.createElement('div');
+                cardHeader.className = `flex justify-between items-center p-4 text-white ${statusColor}`;
+                
+                const taskTextEl = document.createElement('span');
+                taskTextEl.textContent = task.text;
+                taskTextEl.className = `font-semibold text-lg flex-1 mr-2 break-words ${task.status === 'completed' ? 'line-through opacity-80' : ''}`;
+                cardHeader.appendChild(taskTextEl);
+
+                const statusEl = document.createElement('span');
+                statusEl.textContent = task.status.toUpperCase().replace('-', ' ');
+                statusEl.className = 'text-xs font-bold uppercase py-1 px-3 rounded-full bg-white bg-opacity-30';
+                cardHeader.appendChild(statusEl);
+
+                li.appendChild(cardHeader);
+
+                const cardBody = document.createElement('div');
+                cardBody.className = 'p-4';
+
+                if (task.customerName || task.mobileNumber) {
+                    const customerInfoEl = document.createElement('p');
+                    customerInfoEl.className = 'text-sm text-gray-600 mb-2';
+                    customerInfoEl.innerHTML = `<span class="font-bold">Customer:</span> ${task.customerName || 'N/A'} | <span class="font-bold">Mobile:</span> ${task.mobileNumber || 'N/A'}`;
+                    cardBody.appendChild(customerInfoEl);
+                }
+
+                if (task.reminder) {
+                    const reminderEl = document.createElement('p');
+                    reminderEl.className = 'text-sm text-blue-600 font-semibold mb-2';
+                    reminderEl.textContent = `Reminder: ${task.reminder}`;
+                    cardBody.appendChild(reminderEl);
+                }
+
+                const createdInfoEl = document.createElement('p');
+                createdInfoEl.className = 'text-xs text-gray-500 mb-1';
+                createdInfoEl.textContent = `Created by: ${task.creatorName || 'N/A'} at ${formatTimestamp(task.createdAt)}`;
+                cardBody.appendChild(createdInfoEl);
+                
+                if (task.status === 'completed' && task.completedByName) {
+                    const timeTaken = formatTimeDifference(task.createdAt, task.completedAt);
+                    const completedInfoEl = document.createElement('p');
+                    completedInfoEl.className = 'text-xs text-gray-500';
+                    completedInfoEl.textContent = `Completed by: ${task.completedByName || 'N/A'} at ${formatTimestamp(task.completedAt)} (Took: ${timeTaken})`;
+                    cardBody.appendChild(completedInfoEl);
+                } else {
+                    const timerEl = document.createElement('p');
+                    timerEl.className = 'text-sm text-red-500 font-medium mt-1 live-timer';
+                    timerEl.dataset.createdAt = task.createdAt;
+                    cardBody.appendChild(timerEl);
+                }
+
+                const actionContainer = document.createElement('div');
+                actionContainer.className = 'flex flex-row space-x-2 mt-4';
+                cardBody.appendChild(actionContainer);
+                
+                const notesButton = document.createElement('button');
+                notesButton.textContent = `Notes (${task.notes ? task.notes.length : 0})`;
+                notesButton.className = 'py-2 px-4 rounded-lg font-semibold transition-colors bg-gray-500 hover:bg-gray-600 text-white';
+                notesButton.dataset.taskId = task.id;
+                notesButton.dataset.action = 'toggle-notes';
+                actionContainer.appendChild(notesButton);
+
+
+                const initialActions = document.createElement('div');
+                initialActions.className = 'flex flex-row space-x-2 action-buttons';
+                actionContainer.appendChild(initialActions);
+
+                if (task.status === 'pending') {
+                    const startButton = document.createElement('button');
+                    startButton.textContent = 'Start';
+                    startButton.className = 'py-2 px-4 rounded-lg font-semibold transition-colors bg-yellow-500 hover:bg-yellow-600 text-white';
+                    startButton.dataset.taskId = task.id;
+                    startButton.dataset.action = 'start-process';
+                    initialActions.appendChild(startButton);
+                } else if (task.status === 'under-process') {
+                    const completeButton = document.createElement('button');
+                    completeButton.textContent = 'To Complete';
+                    completeButton.className = 'py-2 px-4 rounded-lg font-semibold transition-colors bg-blue-500 hover:bg-blue-600 text-white';
+                    completeButton.dataset.taskId = task.id;
+                    completeButton.dataset.action = 'complete';
+                    initialActions.appendChild(completeButton);
+                } else if (task.status === 'completed') {
+                    const uncompleteButton = document.createElement('button');
+                    uncompleteButton.textContent = 'Uncomplete';
+                    uncompleteButton.className = 'py-2 px-4 rounded-lg font-semibold transition-colors bg-gray-400 hover:bg-gray-500 text-white';
+                    uncompleteButton.dataset.taskId = task.id;
+                    uncompleteButton.dataset.action = 'uncomplete';
+                    initialActions.appendChild(uncompleteButton);
+                }
+
+
+                const completionFlow = document.createElement('div');
+                completionFlow.className = 'flex flex-row items-center space-x-2 hidden completion-flow';
+                actionContainer.appendChild(completionFlow);
+
+                const selectLabel = document.createElement('label');
+                selectLabel.className = 'text-sm font-semibold text-gray-700';
+                selectLabel.textContent = 'By:';
+                completionFlow.appendChild(selectLabel);
+                
+                const completionSelect = document.createElement('select');
+                completionSelect.className = 'rounded-lg border border-gray-300 p-2 text-sm completion-select';
+                completionSelect.dataset.taskId = task.id;
+                
+                const defaultOption = document.createElement('option');
+                defaultOption.value = '';
+                defaultOption.textContent = 'Select...';
+                defaultOption.disabled = true;
+                defaultOption.selected = true;
+                completionSelect.appendChild(defaultOption);
+
+                userNames.forEach(name => {
+                    const option = document.createElement('option');
+                    option.value = name;
+                    option.textContent = name;
+                    completionSelect.appendChild(option);
+                });
+                completionFlow.appendChild(completionSelect);
+
+                const confirmButton = document.createElement('button');
+                confirmButton.textContent = 'Confirm';
+                confirmButton.className = 'py-2 px-4 rounded-lg font-semibold transition-colors bg-blue-500 hover:bg-blue-600 text-white';
+                confirmButton.dataset.taskId = task.id;
+                confirmButton.dataset.action = 'confirm-completion';
+                completionFlow.appendChild(confirmButton);
+
+                const cancelButton = document.createElement('button');
+                cancelButton.textContent = 'Cancel';
+                cancelButton.className = 'py-2 px-4 rounded-lg font-semibold transition-colors bg-gray-400 hover:bg-gray-500 text-white';
+                cancelButton.dataset.taskId = task.id;
+                cancelButton.dataset.action = 'cancel-completion';
+                completionFlow.appendChild(cancelButton);
+
+                li.appendChild(cardBody);
+
+                const notesContainer = document.createElement('div');
+                notesContainer.className = 'notes-container bg-gray-100 rounded-b-xl shadow-inner mt-4 w-full';
+                notesContainer.dataset.taskId = task.id;
+                
+                const notesHeader = document.createElement('h4');
+                notesHeader.className = 'text-lg font-bold text-gray-700 mb-2';
+                notesHeader.textContent = 'Notes & History';
+                notesContainer.appendChild(notesHeader);
+
+                const notesList = document.createElement('ul');
+                notesList.className = 'list-none space-y-4 text-sm';
+
+                if (task.notes && task.notes.length > 0) {
+                    task.notes.forEach(note => {
+                        const noteItem = document.createElement('li');
+                        noteItem.className = `text-gray-700 p-2 rounded-lg ${note.updatedAt ? 'highlighted-note' : ''}`;
+                        noteItem.dataset.noteId = note.id;
+
+                        const noteContent = document.createElement('div');
+                        noteContent.className = 'flex items-start justify-between space-x-2';
+                        noteItem.appendChild(noteContent);
+                        
+                        const textAndTime = document.createElement('div');
+                        textAndTime.className = 'flex-1 min-w-0';
+                        const noteTextEl = document.createElement('span');
+                        noteTextEl.className = 'font-semibold block break-words note-text';
+                        noteTextEl.textContent = note.text;
+                        
+                        const timeInfo = document.createElement('p');
+                        timeInfo.className = 'text-xs text-gray-500 mt-1';
+                        const timeSource = note.updatedAt || note.createdAt;
+                        const actionName = note.updatedAt ? `Updated by ${note.updaterName || 'N/A'}` : `Created by ${note.authorName || 'N/A'}`;
+                        timeInfo.textContent = `${actionName} at ${formatTimestamp(timeSource)}`;
+
+                        textAndTime.appendChild(noteTextEl);
+                        textAndTime.appendChild(timeInfo);
+                        noteContent.appendChild(textAndTime);
+
+                        const noteActions = document.createElement('div');
+                        noteActions.className = 'flex space-x-2 flex-shrink-0';
+                        noteContent.appendChild(noteActions);
+
+                        const editBtn = document.createElement('button');
+                        editBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-gray-500" viewBox="0 0 20 20" fill="currentColor">
+                                <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zm-1.828 4.654a1 1 0 00-.707 0l-4.242 4.243a1 1 0 00-.293.707v2.828a1 1 0 001 1h2.828a1 1 0 00.707-.293l4.243-4.242a1 1 0 000-1.414L10.758 7.243z" />
+                                </svg>`;
+                        editBtn.title = 'Edit Note';
+                        editBtn.dataset.taskId = task.id;
+                        editBtn.dataset.noteId = note.id;
+                        editBtn.dataset.action = 'edit-note';
+                        noteActions.appendChild(editBtn);
+
+
+                        const editForm = document.createElement('div');
+                        editForm.className = 'note-edit-form hidden mt-2 flex flex-col gap-2';
+                        editForm.dataset.noteId = note.id;
+                        
+                        const editInput = document.createElement('textarea');
+                        editInput.className = 'edit-note-input p-2 border border-gray-300 rounded-lg resize-none';
+                        editInput.value = note.text;
+                        editInput.rows = 2;
+                        editForm.appendChild(editInput);
+
+                        const saveCancelContainer = document.createElement('div');
+                        saveCancelContainer.className = 'flex space-x-2';
+                        editForm.appendChild(saveCancelContainer);
+
+                        const saveBtn = document.createElement('button');
+                        saveBtn.textContent = 'Save';
+                        saveBtn.className = 'py-2 px-4 rounded-lg font-semibold transition-colors bg-blue-500 hover:bg-blue-600 text-white';
+                        saveBtn.dataset.taskId = task.id;
+                        saveBtn.dataset.noteId = note.id;
+                        saveBtn.dataset.action = 'save-note';
+                        saveCancelContainer.appendChild(saveBtn);
+                        
+                        const cancelBtn = document.createElement('button');
+                        cancelBtn.textContent = 'Cancel';
+                        cancelBtn.className = 'py-2 px-4 rounded-lg font-semibold transition-colors bg-gray-400 hover:bg-gray-500 text-white';
+                        cancelBtn.dataset.taskId = task.id;
+                        cancelBtn.dataset.noteId = note.id;
+                        cancelBtn.dataset.action = 'cancel-edit';
+                        saveCancelContainer.appendChild(cancelBtn);
+
+                        noteItem.appendChild(editForm);
+                        notesList.appendChild(noteItem);
+                    });
+                } else {
+                    const noNotes = document.createElement('p');
+                    noNotes.className = 'text-sm text-gray-500';
+                    noNotes.textContent = 'No notes yet.';
+                    notesList.appendChild(noNotes);
+                }
+                notesContainer.appendChild(notesList);
+
+                const notesForm = document.createElement('div');
+                notesForm.className = 'flex flex-col mt-4 gap-2';
+                
+                const noteUserSelectContainer = document.createElement('div');
+                noteUserSelectContainer.className = 'flex items-center space-x-2';
+                const noteUserLabel = document.createElement('label');
+                noteUserLabel.className = 'text-sm font-semibold text-gray-700';
+                noteUserLabel.textContent = 'Note by:';
+                noteUserSelectContainer.appendChild(noteUserLabel);
+
+                const noteUserSelect = document.createElement('select');
+                noteUserSelect.className = 'note-user-select rounded-lg border border-gray-300 p-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 flex-1';
+                const defaultNoteOption = document.createElement('option');
+                defaultNoteOption.value = '';
+                defaultNoteOption.textContent = 'Select a user';
+                defaultNoteOption.disabled = true;
+                defaultNoteOption.selected = true;
+                noteUserSelect.appendChild(defaultNoteOption);
+                userNames.forEach(name => {
+                    const option = document.createElement('option');
+                    option.value = name;
+                    option.textContent = name;
+                    noteUserSelect.appendChild(option);
+                });
+                noteUserSelectContainer.appendChild(noteUserSelect);
+                notesForm.appendChild(noteUserSelectContainer);
+
+                const noteInput = document.createElement('textarea');
+                noteInput.className = 'note-input p-2 border border-gray-300 rounded-lg resize-none';
+                noteInput.placeholder = 'Add a new note...';
+                noteInput.rows = 2;
+                notesForm.appendChild(noteInput);
+                
+                const addNoteBtn = document.createElement('button');
+                addNoteBtn.textContent = 'Add Note';
+                addNoteBtn.className = 'add-note-btn py-2 px-4 rounded-lg font-semibold transition-colors bg-blue-400 text-white cursor-not-allowed';
+                addNoteBtn.dataset.taskId = task.id;
+                addNoteBtn.dataset.action = 'add-note';
+                addNoteBtn.disabled = true;
+                notesForm.appendChild(addNoteBtn);
+
+                notesContainer.appendChild(notesForm);
+                li.appendChild(notesContainer);
+                
+                taskList.appendChild(li);
+
+                noteInput.addEventListener('input', () => checkNoteFormValidity(li));
+                noteUserSelect.addEventListener('change', () => checkNoteFormValidity(li));
+            });
+            
+            timerInterval = setInterval(updateTimers, 1000);
+        }
+
+        function updateDashboard(tasks) {
+            const total = tasks.length;
+            const completed = tasks.filter(task => task.status === 'completed').length;
+            const pending = tasks.filter(task => task.status === 'pending').length;
+            const underProcess = tasks.filter(task => task.status === 'under-process').length;
+
+            totalTasksEl.textContent = total;
+            pendingTasksEl.textContent = pending;
+            underProcessTasksEl.textContent = underProcess;
+            completedTasksEl.textContent = completed;
+        }
+
+        function setupRealtimeListeners() {
+            if (!userId) {
+                console.error("User ID not available. Cannot set up listeners.");
+                showMessage("Failed to load user data. Please try again.");
+                return;
+            }
+
+            const tasksCollectionPath = `artifacts/${appId}/users/${userId}/tasks`;
+            const tasksRef = collection(db, tasksCollectionPath);
+
+            onSnapshot(tasksRef, (snapshot) => {
+                allTasks = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                filterAndSearchTasks();
+                updateDashboard(allTasks);
+                updateUserCounts(allTasks);
+            }, (error) => {
+                console.error("Failed to fetch tasks:", error);
+                showMessage("Failed to load tasks. Please check the console for details.");
+            });
+        }
+        
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                userId = user.uid;
+                userIdDisplay.textContent = `User ID: ${userId}`;
+                loadingIndicator.textContent = 'Loading tasks...';
+                setupRealtimeListeners();
+            } else {
+                try {
+                    if (initialAuthToken) {
+                        await signInWithCustomToken(auth, initialAuthToken);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                } catch (error) {
+                    console.error("Authentication failed:", error);
+                    showMessage("Authentication failed. Please try again.");
+                }
+            }
+        });
+
+        searchInput.addEventListener('input', filterAndSearchTasks);
+        filterSelect.addEventListener('change', filterAndSearchTasks);
+
+        taskForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!userId) {
+                showMessage("The app is not ready. Please wait a moment and try again.");
+                return;
+            }
+
+            if (!taskText.value.trim() || !customerNameInput.value.trim() || !mobileNumberInput.value.trim() || !userNameSelect.value) {
+                showMessage("Please fill in all fields before adding the task.");
+                return;
+            }
+
+            try {
+                const tasksRef = collection(db, `artifacts/${appId}/users/${userId}/tasks`);
+                const newTask = {
+                    text: taskText.value.trim(),
+                    customerName: customerNameInput.value.trim(),
+                    mobileNumber: mobileNumberInput.value.trim(),
+                    reminder: reminderTextInput.value.trim(),
+                    notes: [],
+                    status: 'pending',
+                    createdAt: new Date().toISOString(),
+                    createdBy: userId,
+                    creatorName: userNameSelect.value,
+                    completedBy: null,
+                    completedByName: null
+                };
+                await addDoc(tasksRef, newTask);
+                taskText.value = '';
+                customerNameInput.value = '';
+                mobileNumberInput.value = '';
+                reminderTextInput.value = '';
+                userNameSelect.value = '';
+                checkFormValidity();
+            } catch (error) {
+                console.error("Error adding task:", error);
+                showMessage("Failed to add the task. Please try again.");
+            }
+        });
+
+        taskList.addEventListener('click', async (e) => {
+            const button = e.target.closest('button');
+            const taskId = button?.dataset.taskId;
+            const action = button?.dataset.action;
+            const li = button?.closest('li');
+            
+            if (!taskId) return;
+            const tasksCollectionPath = `artifacts/${appId}/users/${userId}/tasks`;
+            const taskRef = doc(db, tasksCollectionPath, taskId);
+            
+            try {
+                switch (action) {
+                    case 'start-process':
+                        await updateDoc(taskRef, { status: 'under-process' });
+                        break;
+                    case 'complete':
+                        li.querySelector('.action-buttons').classList.add('hidden');
+                        li.querySelector('.completion-flow').classList.remove('hidden');
+                        break;
+                    case 'confirm-completion':
+                        const selectEl = li.querySelector('.completion-select');
+                        const completedByName = selectEl.value;
+                        if (!completedByName) {
+                            showMessage("Please select a name to confirm completion.");
+                            return;
+                        }
+                        await updateDoc(taskRef, {
+                            status: 'completed',
+                            completedBy: userId,
+                            completedByName: completedByName,
+                            completedAt: new Date().toISOString()
+                        });
+                        break;
+                    case 'uncomplete':
+                        await updateDoc(taskRef, { 
+                            status: 'pending',
+                            completedBy: null,
+                            completedByName: null,
+                            completedAt: null
+                        });
+                        break;
+                    case 'toggle-notes':
+                        const notesContainer = li.querySelector('.notes-container');
+                        notesContainer.classList.toggle('open');
+                        break;
+                    case 'add-note':
+                        const noteInput = li.querySelector('.note-input');
+                        const noteText = noteInput.value.trim();
+                        const noteUserSelect = li.querySelector('.note-user-select');
+                        const authorName = noteUserSelect.value;
+                        
+                        if (!noteText || !authorName) {
+                            showMessage("Please select a user and enter a note to add.");
+                            return;
+                        }
+                        const newNote = {
+                            id: crypto.randomUUID(),
+                            text: noteText,
+                            createdAt: new Date().toISOString(),
+                            updatedAt: null,
+                            authorName: authorName
+                        };
+                        await updateDoc(taskRef, {
+                            notes: arrayUnion(newNote)
+                        });
+                        noteInput.value = '';
+                        noteUserSelect.value = '';
+                        checkNoteFormValidity(li);
+                        break;
+                    case 'edit-note':
+                        const noteElement = li.querySelector(`[data-note-id="${button.dataset.noteId}"]`);
+                        if (!noteElement) return;
+                        noteElement.classList.add('hidden');
+                        const editForm = noteElement.nextElementSibling;
+                        if (editForm) {
+                            editForm.classList.remove('hidden');
+                            editForm.querySelector('.edit-note-input').value = noteElement.querySelector('.note-text').textContent;
+                        }
+                        break;
+                    case 'cancel-edit':
+                        const originalNoteElement = li.querySelector(`[data-note-id="${button.dataset.noteId}"]`);
+                        if (!originalNoteElement) return;
+                        originalNoteElement.classList.remove('hidden');
+                        const editFormToHide = button.closest('.note-edit-form');
+                        if (editFormToHide) {
+                            editFormToHide.classList.add('hidden');
+                        }
+                        break;
+                    case 'save-note':
+                        const noteIdToSave = button.dataset.noteId;
+                        const editFormToSave = button.closest('.note-edit-form');
+                        const newNoteText = editFormToSave.querySelector('.edit-note-input').value.trim();
+                        if (!newNoteText) {
+                            showMessage("Note text cannot be empty.");
+                            return;
+                        }
+                        const taskToUpdate = allTasks.find(t => t.id === taskId);
+                        if (!taskToUpdate) return;
+                        const updatedNotes = taskToUpdate.notes.map(note => {
+                            if (note.id === noteIdToSave) {
+                                return {
+                                    ...note,
+                                    text: newNoteText,
+                                    updatedAt: new Date().toISOString(),
+                                    updaterName: userNameSelect.value
+                                };
+                            }
+                            return note;
+                        });
+                        await updateDoc(taskRef, { notes: updatedNotes });
+                        break;
+                }
+            } catch (error) {
+                console.error("Error updating task:", error);
+                showMessage("Failed to update the task. Please try again.");
+            }
+        });
+
+        // Add event listener to the toggle button
+        toggleUserCountsBtn.addEventListener('click', () => {
+            if (userCountsContainer.classList.contains('hidden')) {
+                userCountsContainer.classList.remove('hidden');
+                toggleUserCountsBtn.textContent = 'Hide';
+            } else {
+                userCountsContainer.classList.add('hidden');
+                toggleUserCountsBtn.textContent = 'View';
+            }
+        });
+    </script>
+</body>
+</html>
